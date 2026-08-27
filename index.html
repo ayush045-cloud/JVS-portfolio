@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JVS Enterprises Tools - Precision Manufacturing</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        black: '#000000',
+                        industrial: {
+                            yellow: '#facc15', // Vibrant Safety Yellow
+                            gold: '#eab308',   // Deep Accent Yellow
+                            darkyellow: '#ca8a04',
+                            glow: 'rgba(250, 204, 21, 0.25)',
+                        },
+                        jvs: {
+                            50: '#fafafa',
+                            100: '#f4f4f5',
+                            200: '#e4e4e7',
+                            300: '#d4d4d8',
+                            400: '#a1a1aa',
+                            500: '#71717a',
+                            600: '#52525b',
+                            700: '#3f3f46',
+                            800: '#27272a',
+                            900: '#18181b',
+                            950: '#09090b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* Custom scrollbar with industrial yellow accents */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #facc15; }
+        
+        body {
+            background-color: #000000;
+            color: #e4e4e7;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .industrial-border {
+            border: 1px solid #27272a;
+            box-shadow: 4px 4px 0px 0px rgba(250, 204, 21, 0.15);
+        }
+        
+        .blueprint-bg {
+            background-image: linear-gradient(#18181b 1px, transparent 1px), linear-gradient(90deg, #18181b 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        .yellow-glow {
+            box-shadow: 0 0 25px rgba(250, 204, 21, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const PRODUCTS = [
+            { id: 1, name: 'SOCO Die', desc: 'Precision-manufactured SOCO Die components used in Tube Mill applications.', img: 'https://placehold.co/600x400/18181b/facc15?text=SOCO+Die' },
+            { id: 2, name: 'SOCO Slide', desc: 'Precision-machined SOCO Slide components designed according to required dimensions.', img: 'https://placehold.co/600x400/18181b/facc15?text=SOCO+Slide' },
+            { id: 3, name: 'Roll Fin', desc: 'Tube Mill roll-fin components manufactured with attention to dimensional accuracy.', img: 'https://placehold.co/600x400/18181b/facc15?text=Roll+Fin' },
+            { id: 4, name: 'Industrial Shafts', desc: 'Industrial and Tube Mill shafts manufactured according to customer drawings.', img: 'https://placehold.co/600x400/18181b/facc15?text=Industrial+Shafts' },
+            { id: 5, name: 'Angle Plate', desc: 'Precision-machined angle plates for industrial and Tube Mill applications.', img: 'https://placehold.co/600x400/18181b/facc15?text=Angle+Plate' },
+            { id: 6, name: 'Roll Face Grinding', desc: 'Precision roll face grinding services focused on achieving accurate dimensions.', img: 'https://placehold.co/600x400/18181b/facc15?text=Roll+Face+Grinding' },
+            { id: 7, name: 'Bor Grinding', desc: 'Precision boring work for industrial components requiring proper finishing.', img: 'https://placehold.co/600x400/18181b/facc15?text=Bor+Grinding' },
+            { id: 8, name: 'Tube Holder', desc: 'Tube holders manufactured for Tube Mill applications to required specifications.', img: 'https://placehold.co/600x400/18181b/facc15?text=Tube+Holder' }
+        ];
+
+        const CAPABILITIES = [
+            { icon: 'fa-microchip', name: 'CNC Lathe', desc: 'Precision turning for cylindrical components.' },
+            { icon: 'fa-gear', name: 'Conventional Lathe', desc: 'Traditional machining for custom requirements.' },
+            { icon: 'fa-robot', name: 'VMC Machining', desc: 'Complex milling & profiling operations.' },
+            { icon: 'fa-screwdriver-wrench', name: 'Milling', desc: 'Accurate dimensions for structural parts.' },
+            { icon: 'fa-key', name: 'Keyway Cutting', desc: 'Key and keyway machining for shafts.' },
+            { icon: 'fa-wave-square', name: 'Shaper Machine', desc: 'Specific profiles and surface shaping.' },
+            { icon: 'fa-ruler-combined', name: 'Precision Work', desc: 'High accuracy and consistent tolerances.' },
+            { icon: 'fa-file-signature', name: 'Custom Machining', desc: 'Manufactured per customer drawing.' }
+        ];
+
+        const App = () => {
+            const [isScrolled, setIsScrolled] = useState(false);
+            const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+            const [selectedProduct, setSelectedProduct] = useState(null);
+            
+            // RFQ Form State
+            const [formData, setFormData] = useState({
+                fullName: '', companyName: '', phone: '', email: '', product: '', quantity: '', message: '', drawingFile: null
+            });
+            const [formSubmitting, setFormSubmitting] = useState(false);
+
+            useEffect(() => {
+                const handleScroll = () => setIsScrolled(window.scrollY > 50);
+                window.addEventListener('scroll', handleScroll);
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
+
+            const handleFormSubmit = (e) => {
+                e.preventDefault();
+                setFormSubmitting(true);
+                setTimeout(() => {
+                    alert("Thank you! Your quotation request has been recorded. Our team will contact you shortly.");
+                    setFormSubmitting(false);
+                    setFormData({ fullName: '', companyName: '', phone: '', email: '', product: '', quantity: '', message: '', drawingFile: null });
+                }, 1500);
+            };
+
+            const openRfqForProduct = (productName) => {
+                setFormData({ ...formData, product: productName });
+                setSelectedProduct(null);
+                document.getElementById('contact').scrollIntoView({ behavior: 'smooth' });
+            };
+
+            const generateWhatsAppLink = (message) => {
+                return `https://wa.me/916284469906?text=${encodeURIComponent(message)}`;
+            };
+
+            return (
+                <div className="min-h-screen bg-black text-jvs-200 font-sans selection:bg-industrial-yellow selection:text-black">
+                    
+                    {/* Top Bar for Direct Contact & GSTIN */}
+                    <div className="bg-jvs-950 text-jvs-300 text-[11px] font-mono border-b border-jvs-800 py-2 px-4">
+                        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-4 justify-center sm:justify-start">
+                                <span className="flex items-center gap-1.5">
+                                    <i className="fa-solid fa-user text-industrial-yellow"></i> Pramod Kumar: 
+                                    <a href="tel:9888454177" className="text-white hover:text-industrial-yellow hover:underline transition-colors">+91 9888454177</a>
+                                </span>
+                                <span className="hidden md:inline text-jvs-700">|</span>
+                                <span className="flex items-center gap-1.5">
+                                    <i className="fa-solid fa-user text-industrial-yellow"></i> Jeevandeep Kumar: 
+                                    <a href="tel:6284469906" className="text-white hover:text-industrial-yellow hover:underline transition-colors">+91 6284469906</a>
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <span className="text-jvs-400 tracking-wider">GSTIN: <strong className="text-industrial-yellow">03CMJPD2513C1ZW</strong></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Header / Navbar */}
+                    <header className={`sticky top-0 z-40 transition-all duration-300 ${isScrolled ? 'bg-black/95 backdrop-blur-md border-b border-jvs-800' : 'bg-black'}`}>
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+                            
+                            {/* Brand Logo */}
+                            <a href="#" className="flex items-center gap-3 group">
+                                <div className="w-10 h-10 bg-industrial-yellow rounded flex items-center justify-center text-black font-black text-xl group-hover:bg-industrial-gold transition-colors">
+                                    JVS
+                                </div>
+                                <div className="flex flex-col">
+                                    <span className="font-black text-lg sm:text-xl tracking-widest text-white uppercase leading-tight">
+                                        JVS ENTERPRISES <span className="text-industrial-yellow">TOOLS</span>
+                                    </span>
+                                    <span className="text-[9px] tracking-[0.2em] text-jvs-400 uppercase font-mono">
+                                        Precision Tube Mill Components
+                                    </span>
+                                </div>
+                            </a>
+
+                            {/* Desktop Navigation */}
+                            <nav className="hidden lg:flex items-center gap-8 text-xs font-bold tracking-widest uppercase">
+                                <a href="#home" className="hover:text-industrial-yellow text-jvs-400 transition-colors">Home</a>
+                                <a href="#about" className="hover:text-industrial-yellow text-jvs-400 transition-colors">About</a>
+                                <a href="#products" className="hover:text-industrial-yellow text-jvs-400 transition-colors">Products</a>
+                                <a href="#capabilities" className="hover:text-industrial-yellow text-jvs-400 transition-colors">Capabilities</a>
+                                <a href="#process" className="hover:text-industrial-yellow text-jvs-400 transition-colors">Process</a>
+                                <a href="#contact" className="hover:text-industrial-yellow text-jvs-400 transition-colors">Contact</a>
+                            </nav>
+
+                            {/* Right Header Action */}
+                            <div className="hidden lg:flex items-center gap-3">
+                                <a 
+                                    href={generateWhatsAppLink("Hello JVS Enterprises Tools, I am visiting your website and need a quick quote.")}
+                                    target="_blank" 
+                                    rel="noopener noreferrer"
+                                    className="bg-jvs-900 border border-jvs-700 hover:border-industrial-yellow text-white font-bold px-4 py-2 rounded text-xs transition-all duration-200 flex items-center gap-2"
+                                >
+                                    <i className="fa-brands fa-whatsapp text-sm text-green-400"></i>
+                                    <span>WhatsApp</span>
+                                </a>
+                                <button 
+                                    onClick={() => openRfqForProduct('')}
+                                    className="bg-industrial-yellow hover:bg-industrial-gold text-black font-black px-5 py-2 rounded text-xs tracking-wider uppercase transition-all duration-200 yellow-glow"
+                                >
+                                    Request Quote
+                                </button>
+                            </div>
+
+                            {/* Mobile Menu Toggle */}
+                            <button className="lg:hidden text-white text-2xl hover:text-industrial-yellow" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+                                <i className={`fa-solid ${mobileMenuOpen ? 'fa-xmark' : 'fa-bars'}`}></i>
+                            </button>
+                        </div>
+                    </header>
+
+                    {/* Mobile Menu */}
+                    {mobileMenuOpen && (
+                        <div className="lg:hidden fixed inset-0 z-30 bg-black pt-28 px-6 pb-6 overflow-y-auto">
+                            <div className="flex flex-col gap-6 text-center">
+                                <a href="#home" onClick={() => setMobileMenuOpen(false)} className="text-xl font-bold text-white hover:text-industrial-yellow uppercase tracking-widest">Home</a>
+                                <a href="#about" onClick={() => setMobileMenuOpen(false)} className="text-xl font-bold text-white hover:text-industrial-yellow uppercase tracking-widest">About</a>
+                                <a href="#products" onClick={() => setMobileMenuOpen(false)} className="text-xl font-bold text-white hover:text-industrial-yellow uppercase tracking-widest">Products</a>
+                                <a href="#capabilities" onClick={() => setMobileMenuOpen(false)} className="text-xl font-bold text-white hover:text-industrial-yellow uppercase tracking-widest">Capabilities</a>
+                                <a href="#contact" onClick={() => setMobileMenuOpen(false)} className="text-xl font-bold text-white hover:text-industrial-yellow uppercase tracking-widest">Contact</a>
+                                
+                                <div className="mt-8 pt-8 border-t border-jvs-800 flex flex-col gap-4">
+                                    <a 
+                                        href={generateWhatsAppLink("Hello JVS Enterprises Tools, I have an inquiry.")}
+                                        target="_blank"
+                                        className="bg-jvs-900 border border-jvs-700 text-white font-bold py-4 rounded flex items-center justify-center gap-2"
+                                    >
+                                        <i className="fa-brands fa-whatsapp text-xl text-green-400"></i> WhatsApp (+91 6284469906)
+                                    </a>
+                                    <button 
+                                        onClick={() => { setMobileMenuOpen(false); openRfqForProduct(''); }}
+                                        className="bg-industrial-yellow text-black font-black py-4 rounded uppercase tracking-wider"
+                                    >
+                                        Request a Quote
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Hero Section */}
+                    <section id="home" className="relative min-h-[90vh] flex items-center blueprint-bg border-b border-jvs-800">
+                        <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black pointer-events-none"></div>
+                        
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-20">
+                            <div className="max-w-3xl">
+                                <div className="inline-flex items-center gap-2 px-3 py-1 bg-jvs-950 border border-industrial-yellow/40 rounded-full mb-6">
+                                    <span className="w-2 h-2 rounded-full bg-industrial-yellow animate-pulse"></span>
+                                    <span className="text-[10px] font-mono text-industrial-yellow uppercase tracking-widest font-bold">Industrial Manufacturing Unit</span>
+                                </div>
+                                
+                                <h1 className="text-4xl sm:text-5xl md:text-7xl font-black text-white leading-[1.1] tracking-tight uppercase mb-6">
+                                    Precision Components. <br/>
+                                    <span className="text-industrial-yellow">Built for Tube Mill Performance.</span>
+                                </h1>
+                                
+                                <p className="text-lg sm:text-xl text-jvs-400 mb-10 max-w-2xl leading-relaxed">
+                                    JVS Enterprises Tools manufactures precision Tube Mill components and custom-machined industrial parts with a focus on accuracy, consistency, and reliable workmanship.
+                                </p>
+                                
+                                <div className="flex flex-wrap items-center gap-4">
+                                    <button 
+                                        onClick={() => openRfqForProduct('')}
+                                        className="bg-industrial-yellow hover:bg-industrial-gold text-black font-black px-8 py-4 rounded uppercase tracking-widest text-sm transition-colors flex items-center gap-3 group yellow-glow"
+                                    >
+                                        <span>Request a Quote</span>
+                                        <i className="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                                    </button>
+                                    
+                                    <a 
+                                        href="#products" 
+                                        className="bg-transparent border border-jvs-700 hover:border-industrial-yellow text-industrial-yellow hover:text-white font-bold px-8 py-4 rounded uppercase tracking-widest text-sm transition-colors"
+                                    >
+                                        Explore Components
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* About Section */}
+                    <section id="about" className="py-24 bg-black border-b border-jvs-900">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+                                <div>
+                                    <span className="text-xs font-mono uppercase tracking-[0.2em] text-industrial-yellow mb-4 block font-bold">Company Profile</span>
+                                    <h2 className="text-3xl sm:text-4xl font-black text-white uppercase tracking-tight mb-6 leading-tight">
+                                        Precision Engineering.<br/><span className="text-industrial-yellow">Reliable Manufacturing.</span>
+                                    </h2>
+                                    <div className="space-y-4 text-jvs-400 leading-relaxed text-sm sm:text-base">
+                                        <p>
+                                            JVS Enterprises Tools is a precision manufacturing unit in Ludhiana specializing in manufacturing high-precision components and machinery parts used in Tube Mill applications and industrial machinery.
+                                        </p>
+                                        <p>
+                                            Our manufacturing approach combines technical understanding, skilled workmanship, and precision machining processes to deliver components manufactured exactly according to customer drawings and requirements.
+                                        </p>
+                                        <ul className="grid grid-cols-2 gap-3 mt-6 text-white font-mono text-xs">
+                                            <li className="flex items-center gap-2"><i className="fa-solid fa-check text-industrial-yellow"></i> Dimensional Accuracy</li>
+                                            <li className="flex items-center gap-2"><i className="fa-solid fa-check text-industrial-yellow"></i> Quality Manufacturing</li>
+                                            <li className="flex items-center gap-2"><i className="fa-solid fa-check text-industrial-yellow"></i> Reliable Workmanship</li>
+                                            <li className="flex items-center gap-2"><i className="fa-solid fa-check text-industrial-yellow"></i> Custom Requirements</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div className="relative">
+                                    <div className="aspect-square bg-jvs-900 industrial-border p-2">
+                                        <img src="https://placehold.co/800x800/18181b/facc15?text=Machining+Process" alt="Machining" className="w-full h-full object-cover grayscale contrast-125 opacity-90 hover:opacity-100 transition-opacity" />
+                                    </div>
+                                    <div className="absolute -bottom-6 -left-6 bg-industrial-yellow text-black p-6 font-black uppercase tracking-widest text-sm shadow-2xl">
+                                        Your Requirement.<br/>Our Expertise.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Products Section */}
+                    <section id="products" className="py-24 bg-[#050505] border-b border-jvs-900 blueprint-bg">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="flex flex-col sm:flex-row justify-between items-end mb-16 gap-6">
+                                <div>
+                                    <span className="text-xs font-mono uppercase tracking-[0.2em] text-industrial-yellow mb-4 block font-bold">Core Catalog</span>
+                                    <h2 className="text-3xl sm:text-4xl font-black text-white uppercase tracking-tight">Tube Mill Components</h2>
+                                </div>
+                                <p className="text-jvs-400 text-sm max-w-md">
+                                    Manufactured to exact technical specifications. We produce custom industrial components based on engineering drawings.
+                                </p>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                                {PRODUCTS.map(product => (
+                                    <div key={product.id} className="group bg-jvs-950 border border-jvs-800 hover:border-industrial-yellow transition-colors cursor-pointer" onClick={() => setSelectedProduct(product)}>
+                                        <div className="aspect-[4/3] overflow-hidden bg-jvs-900 p-4 border-b border-jvs-800">
+                                            <img src={product.img} alt={product.name} className="w-full h-full object-contain grayscale group-hover:grayscale-0 group-hover:scale-105 transition-all duration-500" />
+                                        </div>
+                                        <div className="p-6">
+                                            <h3 className="text-lg font-black text-white group-hover:text-industrial-yellow uppercase tracking-wide mb-2 transition-colors">{product.name}</h3>
+                                            <p className="text-xs text-jvs-400 line-clamp-2 mb-6">{product.desc}</p>
+                                            <div className="flex items-center justify-between mt-auto border-t border-jvs-800 pt-4">
+                                                <span className="text-[10px] font-mono text-industrial-yellow uppercase tracking-widest group-hover:underline font-bold">View Specs</span>
+                                                <i className="fa-solid fa-arrow-right text-industrial-yellow group-hover:translate-x-1 transition-transform"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Manufacturing Capabilities */}
+                    <section id="capabilities" className="py-24 bg-black border-b border-jvs-900">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="text-center mb-16">
+                                <span className="text-xs font-mono uppercase tracking-[0.2em] text-industrial-yellow mb-4 block font-bold">Infrastructure</span>
+                                <h2 className="text-3xl sm:text-4xl font-black text-white uppercase tracking-tight">Machining Capabilities</h2>
+                            </div>
+                            
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                {CAPABILITIES.map((cap, idx) => (
+                                    <div key={idx} className="bg-jvs-950 p-6 border border-jvs-800 hover:border-industrial-yellow/60 hover:bg-jvs-900 transition-all group">
+                                        <i className={`fa-solid ${cap.icon} text-3xl text-industrial-yellow mb-4 block group-hover:scale-110 transition-transform`}></i>
+                                        <h4 className="text-sm font-bold text-white group-hover:text-industrial-yellow uppercase tracking-wider mb-2 transition-colors">{cap.name}</h4>
+                                        <p className="text-xs text-jvs-400">{cap.desc}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Manufacturing Process */}
+                    <section id="process" className="py-24 bg-[#050505] border-b border-jvs-900">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="mb-16">
+                                <span className="text-xs font-mono uppercase tracking-[0.2em] text-industrial-yellow mb-4 block font-bold">Workflow</span>
+                                <h2 className="text-3xl sm:text-4xl font-black text-white uppercase tracking-tight">Manufacturing Process</h2>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 relative">
+                                {[
+                                    { step: '01', title: 'Customer Requirement', desc: 'Customer provides component requirement, drawing or specifications.' },
+                                    { step: '02', title: 'Technical Review', desc: 'Requirement is reviewed for dimensions and machining feasibility.' },
+                                    { step: '03', title: 'Machining Phase', desc: 'Component is manufactured using the appropriate CNC/VMC process.' },
+                                    { step: '04', title: 'Finishing Ops', desc: 'Required grinding, keyway, or surface shaping operations performed.' },
+                                    { step: '05', title: 'Inspection', desc: 'Components checked for dimensional accuracy and specifications.' },
+                                    { step: '06', title: 'Delivery', desc: 'Finished precision components are prepared for dispatch.' }
+                                ].map((item, idx) => (
+                                    <div key={idx} className="relative pl-8 border-l border-jvs-800 pb-8 last:pb-0">
+                                        <div className="absolute left-[-17px] top-0 w-8 h-8 bg-industrial-yellow border-2 border-black rounded-full flex items-center justify-center text-[10px] font-black text-black">
+                                            {item.step}
+                                        </div>
+                                        <h4 className="text-lg font-bold text-white uppercase tracking-wide mb-2 mt-1">{item.title}</h4>
+                                        <p className="text-sm text-jvs-400">{item.desc}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Quality Section */}
+                    <section className="py-24 bg-black border-b border-jvs-900">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center max-w-4xl">
+                            <i className="fa-solid fa-microscope text-4xl text-industrial-yellow mb-6"></i>
+                            <h2 className="text-3xl sm:text-4xl font-black text-white uppercase tracking-tight mb-6">Precision You Can Rely On</h2>
+                            <p className="text-lg text-jvs-400 leading-relaxed mb-8">
+                                At JVS Enterprises Tools, precision is central to our manufacturing approach. Every component is manufactured with absolute attention to dimensional accuracy, consistency, machining quality, and exact drawing specifications.
+                            </p>
+                            <div className="flex flex-wrap justify-center gap-4 text-xs font-mono uppercase tracking-widest text-industrial-yellow">
+                                <span className="px-4 py-2 bg-jvs-950 border border-industrial-yellow/40">Dimensional Accuracy</span>
+                                <span className="px-4 py-2 bg-jvs-950 border border-industrial-yellow/40">Surface Finish</span>
+                                <span className="px-4 py-2 bg-jvs-950 border border-industrial-yellow/40">Consistency</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Contact Section */}
+                    <section id="contact" className="py-24 bg-[#050505] blueprint-bg">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="mb-16">
+                                <span className="text-xs font-mono uppercase tracking-[0.2em] text-industrial-yellow mb-4 block font-bold">Get In Touch</span>
+                                <h2 className="text-3xl sm:text-4xl font-black text-white uppercase tracking-tight">Let's Build Your Component</h2>
+                            </div>
+
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+                                
+                                {/* Info Column */}
+                                <div className="lg:col-span-4 space-y-8">
+                                    <div className="bg-jvs-950 p-6 border border-jvs-800">
+                                        <h3 className="text-xl font-black text-white uppercase tracking-wider mb-2">JVS Enterprises <span className="text-industrial-yellow">Tools</span></h3>
+                                        <p className="text-xs text-jvs-400 font-mono mb-4">Precision Engineering & Tube Mill Components</p>
+                                        <div className="inline-block bg-black border border-industrial-yellow/40 text-industrial-yellow text-xs font-mono px-3 py-1 mb-6">
+                                            GSTIN: 03CMJPD2513C1ZW
+                                        </div>
+
+                                        <div className="space-y-6 text-sm">
+                                            <div>
+                                                <div className="text-[10px] font-mono text-industrial-yellow uppercase tracking-widest mb-1 font-bold">Key Contacts</div>
+                                                <div className="text-white font-medium space-y-1">
+                                                    <div>Pramod Kumar: <a href="tel:9888454177" className="hover:text-industrial-yellow hover:underline">+91 9888454177</a></div>
+                                                    <div>Jeevandeep Kumar: <a href="tel:6284469906" className="hover:text-industrial-yellow hover:underline">+91 6284469906</a></div>
+                                                </div>
+                                            </div>
+                                            
+                                            <div>
+                                                <div className="text-[10px] font-mono text-industrial-yellow uppercase tracking-widest mb-1 font-bold">Email Address</div>
+                                                <a href="mailto:jvsenterprises24@gmail.com" className="text-white font-medium hover:text-industrial-yellow hover:underline">
+                                                    jvsenterprises24@gmail.com
+                                                </a>
+                                            </div>
+
+                                            <div>
+                                                <div className="text-[10px] font-mono text-industrial-yellow uppercase tracking-widest mb-1 font-bold">Factory Address</div>
+                                                <div className="text-white font-medium leading-relaxed">
+                                                    Vill. Nichi Mangli, Near Gurudwara Sahib, <br/>
+                                                    Next to H.P Lottey Group, <br/>
+                                                    Ludhiana, Punjab - 141123
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Form Column */}
+                                <div className="lg:col-span-8 bg-jvs-950 p-6 sm:p-8 border border-jvs-800">
+                                    <form onSubmit={handleFormSubmit} className="space-y-6">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                            <div>
+                                                <label className="block text-[10px] font-mono uppercase tracking-widest text-jvs-400 mb-2">Full Name *</label>
+                                                <input type="text" required value={formData.fullName} onChange={e => setFormData({...formData, fullName: e.target.value})} className="w-full bg-black border border-jvs-800 px-4 py-3 text-sm text-white focus:outline-none focus:border-industrial-yellow transition-colors" />
+                                            </div>
+                                            <div>
+                                                <label className="block text-[10px] font-mono uppercase tracking-widest text-jvs-400 mb-2">Company Name</label>
+                                                <input type="text" value={formData.companyName} onChange={e => setFormData({...formData, companyName: e.target.value})} className="w-full bg-black border border-jvs-800 px-4 py-3 text-sm text-white focus:outline-none focus:border-industrial-yellow transition-colors" />
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                            <div>
+                                                <label className="block text-[10px] font-mono uppercase tracking-widest text-jvs-400 mb-2">Phone Number *</label>
+                                                <input type="tel" required value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} className="w-full bg-black border border-jvs-800 px-4 py-3 text-sm text-white focus:outline-none focus:border-industrial-yellow transition-colors" />
+                                            </div>
+                                            <div>
+                                                <label className="block text-[10px] font-mono uppercase tracking-widest text-jvs-400 mb-2">Email *</label>
+                                                <input type="email" required value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="w-full bg-black border border-jvs-800 px-4 py-3 text-sm text-white focus:outline-none focus:border-industrial-yellow transition-colors" />
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                                            <div className="sm:col-span-2">
+                                                <label className="block text-[10px] font-mono uppercase tracking-widest text-jvs-400 mb-2">Component *</label>
+                                                <select required value={formData.product} onChange={e => setFormData({...formData, product: e.target.value})} className="w-full bg-black border border-jvs-800 px-4 py-3 text-sm text-white focus:outline-none focus:border-industrial-yellow transition-colors appearance-none">
+                                                    <option value="">-- Select --</option>
+                                                    {PRODUCTS.map(p => <option key={p.id} value={p.name}>{p.name}</option>)}
+                                                    <option value="Custom">Custom Component (Provide Drawing)</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label className="block text-[10px] font-mono uppercase tracking-widest text-jvs-400 mb-2">Quantity</label>
+                                                <input type="number" min="1" value={formData.quantity} onChange={e => setFormData({...formData, quantity: e.target.value})} className="w-full bg-black border border-jvs-800 px-4 py-3 text-sm text-white focus:outline-none focus:border-industrial-yellow transition-colors" />
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-[10px] font-mono uppercase tracking-widest text-jvs-400 mb-2">Technical Specifications / Message</label>
+                                            <textarea rows="4" value={formData.message} onChange={e => setFormData({...formData, message: e.target.value})} className="w-full bg-black border border-jvs-800 px-4 py-3 text-sm text-white focus:outline-none focus:border-industrial-yellow transition-colors"></textarea>
+                                        </div>
+
+                                        <div className="flex flex-col sm:flex-row gap-4 pt-4">
+                                            <button type="submit" disabled={formSubmitting} className="flex-1 bg-industrial-yellow hover:bg-industrial-gold text-black font-black py-4 uppercase tracking-widest text-sm transition-colors flex items-center justify-center gap-2 yellow-glow">
+                                                {formSubmitting ? 'Processing...' : 'Submit Request'}
+                                            </button>
+                                            
+                                            <a 
+                                                href={generateWhatsAppLink("Hello JVS Enterprises Tools, I want to send my drawing and enquire for a quotation.")}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="bg-transparent border border-industrial-yellow text-industrial-yellow hover:bg-industrial-yellow hover:text-black font-black py-4 px-6 uppercase tracking-widest text-sm transition-all flex items-center justify-center gap-2 group"
+                                            >
+                                                <i className="fa-brands fa-whatsapp text-lg text-green-400 group-hover:text-black"></i>
+                                                <span>WhatsApp Us</span>
+                                            </a>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Footer */}
+                    <footer className="bg-black border-t border-jvs-900 pt-16 pb-8">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
+                                <div className="md:col-span-2">
+                                    <div className="flex items-center gap-2 mb-4">
+                                        <div className="w-8 h-8 bg-industrial-yellow text-black font-black flex items-center justify-center">JVS</div>
+                                        <span className="font-black text-white text-lg tracking-widest uppercase">JVS Enterprises <span className="text-industrial-yellow">Tools</span></span>
+                                    </div>
+                                    <p className="text-jvs-400 text-sm max-w-sm mb-4">
+                                        Precision engineering for demanding industrial applications. Tube Mill components & custom machining based in Ludhiana.
+                                    </p>
+                                    <p className="text-industrial-yellow text-xs font-mono">GSTIN: 03CMJPD2513C1ZW</p>
+                                </div>
+                                
+                                <div>
+                                    <h4 className="text-[10px] font-mono text-industrial-yellow uppercase tracking-widest mb-4 font-bold">Quick Links</h4>
+                                    <ul className="space-y-2 text-sm text-jvs-300">
+                                        <li><a href="#about" className="hover:text-industrial-yellow">About Company</a></li>
+                                        <li><a href="#products" className="hover:text-industrial-yellow">Components</a></li>
+                                        <li><a href="#capabilities" className="hover:text-industrial-yellow">Capabilities</a></li>
+                                        <li><a href="#contact" className="hover:text-industrial-yellow">Contact Us</a></li>
+                                    </ul>
+                                </div>
+
+                                <div>
+                                    <h4 className="text-[10px] font-mono text-industrial-yellow uppercase tracking-widest mb-4 font-bold">Contact</h4>
+                                    <ul className="space-y-2 text-sm text-jvs-300">
+                                        <li>+91 9888454177</li>
+                                        <li>+91 6284469906</li>
+                                        <li>jvsenterprises24@gmail.com</li>
+                                        <li className="pt-2 text-xs text-jvs-500">Ludhiana, Punjab</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            
+                            <div className="border-t border-jvs-900 pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-[10px] font-mono text-jvs-600 uppercase tracking-widest">
+                                <div>&copy; 2026 JVS Enterprises Tools. All Rights Reserved.</div>
+                                <div>Precision Manufacturing Unit</div>
+                            </div>
+                        </div>
+                    </footer>
+
+                    {/* Floating WhatsApp Button */}
+                    <a 
+                        href={generateWhatsAppLink("Hello Jeevandeep Kumar, I need urgent assistance regarding manufacturing components.")}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="fixed bottom-6 right-6 z-50 bg-industrial-yellow text-black p-4 rounded-full yellow-glow hover:scale-110 transition-transform flex items-center justify-center group"
+                        title="Chat on WhatsApp"
+                    >
+                        <i className="fa-brands fa-whatsapp text-3xl"></i>
+                        <span className="absolute right-full mr-4 bg-black border border-industrial-yellow/40 text-white text-xs font-mono px-3 py-1 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                            Chat with us (+91 6284469906)
+                        </span>
+                    </a>
+
+                    {/* Product Modal */}
+                    {selectedProduct && (
+                        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
+                            <div className="bg-jvs-950 border border-industrial-yellow/40 max-w-3xl w-full max-h-[90vh] overflow-y-auto relative">
+                                <button onClick={() => setSelectedProduct(null)} className="absolute top-4 right-4 text-white text-xl hover:text-industrial-yellow z-10">
+                                    <i className="fa-solid fa-xmark"></i>
+                                </button>
+                                
+                                <div className="grid grid-cols-1 md:grid-cols-2">
+                                    <div className="bg-black p-8 flex items-center justify-center border-b md:border-b-0 md:border-r border-jvs-800">
+                                        <img src={selectedProduct.img} alt={selectedProduct.name} className="w-full" />
+                                    </div>
+                                    <div className="p-8 flex flex-col justify-center">
+                                        <div className="text-[10px] font-mono uppercase tracking-widest text-industrial-yellow mb-2 font-bold">Technical Component</div>
+                                        <h3 className="text-2xl font-black text-white uppercase tracking-wider mb-4">{selectedProduct.name}</h3>
+                                        <p className="text-sm text-jvs-400 leading-relaxed mb-8">{selectedProduct.desc}</p>
+                                        
+                                        <div className="space-y-4">
+                                            <button 
+                                                onClick={() => openRfqForProduct(selectedProduct.name)}
+                                                className="w-full bg-industrial-yellow text-black font-black py-4 uppercase tracking-widest text-sm hover:bg-industrial-gold transition-colors yellow-glow"
+                                            >
+                                                Request Quote
+                                            </button>
+                                            <a 
+                                                href={generateWhatsAppLink(`Hello JVS Enterprises Tools, I want to enquire about the ${selectedProduct.name}.`)}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="w-full block text-center border border-industrial-yellow text-industrial-yellow font-black py-4 uppercase tracking-widest text-sm hover:bg-industrial-yellow hover:text-black transition-colors"
+                                            >
+                                                <i className="fa-brands fa-whatsapp mr-2 text-green-400"></i> WhatsApp Enquire
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
