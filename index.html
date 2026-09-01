@@ -985,13 +985,13 @@ function setInvalid(fieldName, invalid){
  
 form.addEventListener("submit", function(e){
   e.preventDefault();
-  const name = form.name.value.trim();
-  const phone = form.phone.value.trim();
-  const email = form.email.value.trim();
-  const company = form.company.value.trim();
-  const product = form.product.value;
-  const quantity = form.quantity.value.trim();
-  const message = form.message.value.trim();
+  const name = document.getElementById("f-name").value.trim();
+  const phone = document.getElementById("f-phone").value.trim();
+  const email = document.getElementById("f-email").value.trim();
+  const company = document.getElementById("f-company").value.trim();
+  const product = document.getElementById("f-product").value;
+  const quantity = document.getElementById("f-qty").value.trim();
+  const message = document.getElementById("f-message").value.trim();
  
   let valid = true;
   setInvalid("name", !name); if(!name) valid=false;
